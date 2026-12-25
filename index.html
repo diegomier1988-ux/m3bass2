@@ -334,7 +334,7 @@ let historialClics = [];
         const ahora = Date.now();
         const ultimoGiro = estado.ultimoGiroRuleta || 0;
         if (ahora - ultimoGiro < 24 * 60 * 60 * 1000) return;
-        const premios =
+        const premios = new Array(150, 300, 600, 1200, 2500, 5000);
         const btn = document.getElementById("btn-girar-ruleta");
         const res = document.getElementById("resultado-ruleta");
         btn.disabled = true;
