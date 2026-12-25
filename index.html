@@ -82,7 +82,30 @@
         <button class="btn-cerrar" style="width:100%; padding:12px; font-size:15px;" onclick="document.getElementById('modal-incendio').style.display='none'">EMPEZAR DESDE CERO</button>
     </div>
 </div>
+    <div id="modal-drift" class="modal-fondo" style="display:none;">
+        <div class="modal-caja" style="text-align:center;">
+            <h3 style="color:#00ffcc; margin-bottom:6px;">🔥 COMBO DRIFT (10 SEGUIDAS)</h3>
+            <p style="font-size:12px; color:#aaa;">Sigue las 10 flechas seguidas sin fallar para ganar <b id="premio-drift" style="color:#00ffcc;">0</b> pts</p>
+            <div id="secuencia-drift" style="font-size:20px; letter-spacing:3px; margin:14px 0; background:#11131a; padding:10px; border-radius:8px;"></div>
+            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:12px;">
+                <button class="btn-top" style="background:#26262e; font-size:20px; padding:12px;" onclick="pulsarFlecha('⬅️')">⬅️</button>
+                <button class="btn-top" style="background:#26262e; font-size:20px; padding:12px;" onclick="pulsarFlecha('⬆️')">⬆️</button>
+                <button class="btn-top" style="background:#26262e; font-size:20px; padding:12px;" onclick="pulsarFlecha('⬇️')">⬇️</button>
+                <button class="btn-top" style="background:#26262e; font-size:20px; padding:12px;" onclick="pulsarFlecha('➡️')">➡️</button>
+            </div>
+            <button class="btn-top" style="background:#ff3246; color:#fff; width:100%;" onclick="document.getElementById('modal-drift').style.display='none'">CERRAR</button>
+        </div>
+    </div>
 
+    <div id="modal-ruleta" class="modal-fondo" style="display:none;">
+        <div class="modal-caja" style="text-align:center;">
+            <h3 style="color:#00ffcc; margin-bottom:6px;">🎁 RULETA DIARIA DE GARAGE</h3>
+            <p id="estado-ruleta" style="font-size:13px; color:#ccc; margin:10px 0;">¡Gira 1 vez cada 24 horas para ganar un premio!</p>
+            <div id="resultado-ruleta" style="font-size:20px; font-weight:bold; color:#00ffcc; margin:14px 0; padding:12px; background:#11131a; border-radius:8px;">🎰 LISTO PARA GIRAR</div>
+            <button id="btn-girar-ruleta" class="btn-top" style="background:#00a882; color:#fff; width:100%; margin-bottom:8px; padding:12px;" onclick="girarRuleta()">GIRAR RULETA 🔥</button>
+            <button class="btn-top" style="background:#26262e; color:#fff; width:100%;" onclick="document.getElementById('modal-ruleta').style.display='none'">CERRAR</button>
+        </div>
+    </div>
 <div class="modal-fondo" id="modal-skins">
     <div class="modal-caja" style="border-color:#ffc828;">
         <div class="modal-header">
@@ -211,6 +234,130 @@ let historialClics = [];
         firmaInterna = 0 ^ llaveInterna;
         historialClics = [];
         guardar();
+    // --- MINIJUEGO COMBO DRIFT 10 SEGUIDAS ---
+    const FLECHAS_POSIBLES = ["⬅️", "⬆️", "⬇️", "➡️"];
+    let comboDrift = [];
+    let indiceDrift = 0;
+
+    function generarSecuenciaDrift() {
+        comboDrift = [];
+        indiceDrift = 0;
+        for (let i = 0; i < 10; i++) {
+            comboDrift.push(FLECHAS_POSIBLES[Math.floor(Math.random() * 4)]);
+        }
+        renderizarDrift();
+    }
+
+    function renderizarDrift() {
+        const cont = document.getElementById("secuencia-drift");
+        if (!cont) return;
+        let html = "";
+        for (let i = 0; i < comboDrift.length; i++) {
+            if (i < indiceDrift) {
+                html += `<span style="opacity:0.3;">✅</span>`;
+            } else if (i === indiceDrift) {
+                html += `<span style="background:#00a882; padding:2px 5px; border-radius:6px;">${comboDrift[i]}</span>`;
+            } else {
+                html += `<span>${comboDrift[i]}</span>`;
+            }
+        }
+        cont.innerHTML = html;
+        const premio = 250 * getAuto().mult;
+        document.getElementById("premio-drift").innerText = "+" + premio.toLocaleString();
+    }
+
+    function abrirDrift() {
+        document.getElementById("modal-drift").style.display = "flex";
+        generarSecuenciaDrift();
+    }
+
+    function pulsarFlecha(flecha) {
+        if (document.getElementById("modal-drift").style.display !== "flex") return;
+        if (flecha === comboDrift[indiceDrift]) {
+            indiceDrift++;
+            vibCarro = -3;
+            if (indiceDrift >= 10) {
+                const premio = 250 * getAuto().mult;
+                estado.puntos += premio;
+                sombraPuntos = estado.puntos;
+                firmaInterna = (estado.puntos * 7) ^ llaveInterna;
+                guardar(); actualizarUI();
+                alert("🔥 ¡ACROBACIA PERFECTA 10/10! Ganaste +" + premio.toLocaleString() + " puntos.");
+                generarSecuenciaDrift();
+            } else {
+                renderizarDrift();
+            }
+        } else {
+            indiceDrift = 0;
+            alert("❌ ¡Fallaste la secuencia! Pierdes el combo y empiezas de nuevo.");
+            generarSecuenciaDrift();
+        }
+    }
+
+    window.addEventListener("keydown", (e) => {
+        if (document.getElementById("modal-drift").style.display === "flex") {
+            if (e.key === "ArrowLeft") pulsarFlecha("⬅️");
+            if (e.key === "ArrowUp") pulsarFlecha("⬆️");
+            if (e.key === "ArrowDown") pulsarFlecha("⬇️");
+            if (e.key === "ArrowRight") pulsarFlecha("➡️");
+        }
+    });
+
+    // --- RULETA DIARIA CADA 24 HORAS ---
+    function abrirRuleta() {
+        document.getElementById("modal-ruleta").style.display = "flex";
+        actualizarEstadoRuleta();
+    }
+
+    function actualizarEstadoRuleta() {
+        const ahora = Date.now();
+        const ultimoGiro = estado.ultimoGiroRuleta || 0;
+        const espera = 24 * 60 * 60 * 1000;
+        const restante = (ultimoGiro + espera) - ahora;
+        const btn = document.getElementById("btn-girar-ruleta");
+        const txt = document.getElementById("estado-ruleta");
+
+        if (restante > 0) {
+            const horas = Math.floor(restante / (1000 * 60 * 60));
+            const mins = Math.floor((restante % (1000 * 60 * 60)) / (1000 * 60));
+            btn.disabled = true;
+            btn.style.opacity = "0.5";
+            txt.innerText = `⏳ Vuelve en ${horas}h ${mins}m para tu próximo giro gratis.`;
+        } else {
+            btn.disabled = false;
+            btn.style.opacity = "1";
+            txt.innerText = "¡Tu giro diario de Navidad está listo!";
+        }
+    }
+
+    function girarRuleta() {
+        const ahora = Date.now();
+        const ultimoGiro = estado.ultimoGiroRuleta || 0;
+        if (ahora - ultimoGiro < 24 * 60 * 60 * 1000) return;
+
+        const premios =;
+        const btn = document.getElementById("btn-girar-ruleta");
+        const res = document.getElementById("resultado-ruleta");
+        btn.disabled = true;
+
+        let vueltas = 0;
+        const anim = setInterval(() => {
+            const temp = premios[Math.floor(Math.random() * premios.length)] * getAuto().mult;
+            res.innerText = "🎰 +" + temp.toLocaleString() + " PTS";
+            vueltas++;
+            if (vueltas >= 18) {
+                clearInterval(anim);
+                const ganado = premios[Math.floor(Math.random() * premios.length)] * getAuto().mult;
+                res.innerText = "🎉 ¡GANASTE +" + ganado.toLocaleString() + " PTS!";
+                estado.puntos += ganado;
+                estado.ultimoGiroRuleta = Date.now();
+                sombraPuntos = estado.puntos;
+                firmaInterna = (estado.puntos * 7) ^ llaveInterna;
+                guardar(); actualizarUI();
+                actualizarEstadoRuleta();
+            }
+        }, 70);
+    }
         actualizarUI();
         guardar();
         actualizarUI();
