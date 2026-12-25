@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M3 BASS 2.0 - Car Audio & Prestige</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: #0e0e12; color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center;
+        }
+        .contenedor { width: 100%; max-width: 620px; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .titulo-box h1 { margin: 0; color: #00ffcc; font-size: 28px; letter-spacing: 2px; }
+        .badge-auto { font-size: 13px; color: #ffc828; font-weight: bold; margin-top: 2px; }
+        .stats { text-align: right; }
+        .puntos { font-size: 23px; font-weight: bold; }
+        .ppt { font-size: 14px; color: #008cff; margin-bottom: 6px; }
+        .fila-botones { display: flex; gap: 6px; justify-content: flex-end; }
+        .btn-top { border: none; padding: 6px 11px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; }
+        .btn-autos { background: #008cff; color: #fff; }
+        .btn-skins { background: #ffc828; color: #000; }
+        canvas { width: 100%; height: auto; background: #0e0e12; display: block; cursor: pointer; border-radius: 12px; }
+        .panel { background: #1a1a20; padding: 15px; border-radius: 12px; margin-top: 10px; }
+        .panel h2 { margin: 0 0 10px 0; font-size: 15px; color: #fff; }
+        .tarjeta { background: #26262e; padding: 10px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .tarjeta-info h3 { margin: 0 0 3px 0; font-size: 14px; color: #00ffcc; }
+        .tarjeta-info p { margin: 0; font-size: 12px; color: #969ba5; }
+        .btn-comprar { background: #00ffcc; color: #000; border: none; padding: 9px 12px; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; min-width: 102px; }
+        .btn-comprar:disabled { background: #464650; color: #969ba5; cursor: not-allowed; }
+        .modal-fondo { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; padding: 15px; z-index: 10; }
+        .modal-caja { background: #1a1a20; border: 2px solid #00ffcc; border-radius: 14px; width: 100%; max-width: 470px; padding: 18px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .modal-header h2 { margin: 0; color: #00ffcc; font-size: 19px; }
+        .btn-cerrar { background: #ff3246; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .muestra-color { width: 32px; height: 28px; border-radius: 5px; margin-right: 12px; border: 2px solid #fff; flex-shrink: 0; }
+    </style>
+</head>
+<body>
+<div class="contenedor">
+    <div class="header">
+        <div class="titulo-box">
+            <h1>M3 BASS 2.0</h1>
+            <div class="badge-auto" id="txt-auto-actual">BMW M3 GTR (x1)</div>
+        </div>
+        <div class="stats">
+            <div class="puntos">Puntos: <span id="txt-puntos">0</span></div>
+            <div class="ppt">Potencia: +<span id="txt-ppt">1</span> pts/toque</div>
+            <div class="fila-botones">
+                <button class="btn-top btn-autos" onclick="abrirModal('autos', true)">AUTOS PRESTIGIO</button>
+                <button class="btn-top btn-skins" onclick="abrirModal('skins', true)">SKINS</button>
+                <button class="btn-top" style="background:#ff5500; color:#fff;" onpointerdown="acelerarMotor()">ACELERAR 🔥</button>
+                <button class="btn-top" style="background:#26262e; color:#00ffcc; border:1px solid #00ffcc;" onclick="exportarPartida()">COPIAR SAVE</button>
+                <button class="btn-top" style="background:#26262e; color:#ffc828; border:1px solid #ffc828;" onclick="importarPartida()">CARGAR SAVE</button>
+
+            </div>
+        </div>
+    </div>
+    <canvas id="lienzo" width="600" height="340"></canvas>
+    <div class="panel">
+        <h2>TALLER CAR AUDIO (Toca la bocina o el auto para sonar)</h2>
+        <div id="lista-mejoras"></div>
+    </div>
+</div>
+<div class="modal-fondo" id="modal-autos">
+    <div class="modal-caja" style="border-color:#008cff;">
+        <div class="modal-header">
+            <h2 style="color:#008cff;">CONCESIONARIO DE CARRERAS</h2>
+            <button class="btn-cerrar" onclick="abrirModal('autos', false)">CERRAR</button>
+        </div>
+        <div id="lista-autos"></div>
+    </div>
+</div>
+<div class="modal-fondo" id="modal-incendio" style="z-index: 99;">
+    <div class="modal-caja" style="border-color:#ff3246; text-align:center;">
+        <h2 style="color:#ff3246; font-size:24px; margin-bottom:10px;">🔥 ¡EXPLOSIÓN EN EL GARAJE! 🔥</h2>
+              <p style="color:#fff; font-size:16px; font-weight:bold;">PERDISTE: Tu garaje se incendió por tramposo.</p>
+        <p id="txt-motivo-incendio" style="color:#969ba5; font-size:13px; margin-bottom:18px;">El equipo no soportó tantos toques por segundo (Autoclicker detectado). Perdiste todos tus autos, mejoras y puntos.</p>
+
+        <button class="btn-cerrar" style="width:100%; padding:12px; font-size:15px;" onclick="document.getElementById('modal-incendio').style.display='none'">EMPEZAR DESDE CERO</button>
+    </div>
+</div>
+
+<div class="modal-fondo" id="modal-skins">
+    <div class="modal-caja" style="border-color:#ffc828;">
+        <div class="modal-header">
+            <h2 style="color:#ffc828;">GARAJE DE PINTURAS</h2>
+            <button class="btn-cerrar" onclick="abrirModal('skins', false)">CERRAR</button>
+        </div>
+        <div id="lista-skins"></div>
+    </div>
+</div>
+<script>
+    const AUTOS = [
+        { id: "m3",      nombre: "BMW M3 GTR",             costo: 0,      mult: 1,  freq: 140, desc: "Clásico de carreras (x1 pts)" },
+        { id: "audi",    nombre: "Audi RS6 Avant",         costo: 10000,  mult: 2,  freq: 130, desc: "Wagon biturbo (x2 pts y bajo más grave)" },
+        { id: "amg",     nombre: "Mercedes-AMG GT",        costo: 35000,  mult: 4,  freq: 120, desc: "Cupé V8 de pista (x4 pts)" },
+        { id: "porsche", nombre: "Porsche Carrera GT",     costo: 100000, mult: 8,  freq: 112, desc: "Superdeportivo V10 (x8 pts)" },
+        { id: "lambo",   nombre: "Lamborghini Murciélago", costo: 300000, mult: 15, freq: 102, desc: "Rey V12 extremo (x15 pts)" }
+    ];
+
+    const SKINS = [
+        { id: "gtr",     nombre: "Plata Racing",    costo: 0,    cuerpo: "#d2d7e1", franja: "#008cff", rin: "#828791" },
+        { id: "shadow",  nombre: "Carbono Neón",    costo: 250,  cuerpo: "#202228", franja: "#00ffcc", rin: "#00ffcc" },
+        { id: "crimson", nombre: "Redline Corsa",   costo: 750,  cuerpo: "#ff3246", franja: "#ffffff", rin: "#28282d" },
+        { id: "gold",    nombre: "Edición Oro VIP", costo: 2000, cuerpo: "#ffc828", franja: "#141419", rin: "#ffc828" },
+        { id: "cyber",   nombre: "Cyber Violeta",   costo: 5000, cuerpo: "#2d194b", franja: "#b446ff", rin: "#00ffcc" }
+    ];
+
+       function crearSetupBase() {
+        return {
+            ppt: 1,
+            mejoras: {
+                bocinas: { nombre: "1. Cono / Bocinas (+1 pto)", nivel: 0, max: 15, costo: 15, suma: 1, inc: 12 },
+                frame: { nombre: "2. Frame / Canasta (+2 pts)", nivel: 0, max: 15, costo: 75, suma: 2, inc: 55 },
+                iman: { nombre: "3. Imán Neodimio (+5 pts)", total: 0, max: 150, costo: 350, sig: 5, inc: 250 },
+                bobina: { nombre: "4. Bobina Doble Cobre (+8 pts)", nivel: 0, max: 15, costo: 1200, suma: 8, inc: 900 },
+                carro: { nombre: "5. Kit Carrocería GT (+15 pts)", nivel: 0, max: 15, costo: 4500, suma: 15, inc: 3200 },
+                motor: { nombre: "6. Motor / Escape Turbo (+30 pts)", nivel: 0, max: 15, costo: 12000, suma: 30, inc: 8500 },
+                nitro: { nombre: "7. Óxido Nitroso Twin-Turbo (+60 pts)", nivel: 0, max: 15, costo: 35000, suma: 60, inc: 24000 }
+            }
+        };
+    }
+
+  
+
+    let estado = {
+        puntos: 0,
+        autoEquipado: "m3",
+        autosDesbloqueados: ["m3"],
+        skinEquipada: "gtr",
+        skinsDesbloqueadas: ["gtr"],
+        setupsPorAuto: { m3: crearSetupBase() }
+    };
+
+    const guardado = localStorage.getItem("m3bass_v2_save");
+    if (guardado) {
+        try {
+            const data = JSON.parse(guardado);
+            estado = { ...estado, ...data };
+            if (!estado.setupsPorAuto) {
+                estado.setupsPorAuto = {};
+                estado.setupsPorAuto[estado.autoEquipado || "m3"] = {
+                    ppt: data.ppt || 1,
+                    mejoras: data.mejoras || crearSetupBase().mejoras
+                };
+            }
+        } catch(e) {}
+    }
+
+    function getSetupActual() {
+        if (!estado.setupsPorAuto[estado.autoEquipado]) {
+            estado.setupsPorAuto[estado.autoEquipado] = crearSetupBase();
+        }
+        return estado.setupsPorAuto[estado.autoEquipado];
+    }
+
+    function guardar() { localStorage.setItem("m3bass_v2_save", JSON.stringify(estado)); }
+
+    let audioCtx = null, oscActual = null, gainActual = null;
+    function sonarBass(freqInicial) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        if (oscActual && gainActual) {
+            try {
+                gainActual.gain.cancelScheduledValues(now);
+                gainActual.gain.setValueAtTime(0.0001, now);
+                oscActual.stop(now + 0.01);
+            } catch(e) {}
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freqInicial, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.20);
+        gain.gain.setValueAtTime(0.95, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.23);
+        oscActual = osc; gainActual = gain;
+    }
+    let sombraPuntos = estado.puntos;
+    let llaveInterna = 7391;
+    let firmaInterna = (estado.puntos * 7) ^ llaveInterna;
+let historialClics = [];
+    function explotarGaraje(motivo) {
+        if (audioCtx) {
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(90, now);
+            osc.frequency.exponentialRampToValueAtTime(18, now + 0.8);
+            gain.gain.setValueAtTime(1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.9);
+        }
+        estado = {
+            puntos: 0,
+            autoEquipado: "m3",
+            autosDesbloqueados: ["m3"],
+            skinEquipada: "gtr",
+            skinsDesbloqueadas: ["gtr"],
+            setupsPorAuto: { m3: crearSetupBase() }
+        };
+        sombraPuntos = 0;
+        firmaInterna = 0 ^ llaveInterna;
+        historialClics = [];
+        guardar();
+        actualizarUI();
+        guardar();
+        actualizarUI();
+        document.getElementById("txt-motivo-incendio").innerText = motivo || "El equipo no soportó tantos toques por segundo (Autoclicker detectado). Perdiste todos tus autos, mejoras y puntos.";
+        document.getElementById("modal-incendio").style.display = "flex";
+    }
+    const guardarOriginal = guardar;
+ guardar = function() {
+           sombraPuntos = estado.puntos;
+        firmaInterna = (estado.puntos * 7) ^ llaveInterna;
+        guardarOriginal();
+    };
+
+    setInterval(() => {
+        const firmaActual = (estado.puntos * 7) ^ llaveInterna;
+        if (estado.puntos !== sombraPuntos || firmaActual !== firmaInterna) {
+            document.body.style.filter = "invert(1) hue-rotate(180deg)";
+            explotarGaraje("Se detectó hackeo mediante DevTools (alteración de puntos). Perdiste todos tus autos, mejoras y puntos.");
+            setTimeout(() => { document.body.style.filter = "none"; }, 2500);
+        }
+    }, 250);
+   
+    const canvas = document.getElementById("lienzo");
+    const ctx = canvas.getContext("2d");
+    let golpeCono = 0, vibCarro = 0, onda = 0;
+    function getAuto() { return AUTOS.find(a => a.id === estado.autoEquipado) || AUTOS[0]; }
+    function getSkin() { return SKINS.find(s => s.id === estado.skinEquipada) || SKINS[0]; }
+
+        canvas.addEventListener("pointerdown", () => {
+        const ahora = Date.now();
+        historialClics.push(ahora);
+        historialClics = historialClics.filter(t => ahora - t <= 1000);
+
+        if (historialClics.length > 22) {
+            explotarGaraje();
+            return;
+        }
+
+        const auto = getAuto();
+        const setup = getSetupActual();
+        estado.puntos += setup.ppt * auto.mult;
+        golpeCono = 14; vibCarro = -5; onda = 4;
+        sonarBass(auto.freq); guardar(); actualizarUI();
+    });
+
+           let posCarretera = 0;
+    let boostMotor = 0;
+
+    function acelerarMotor() {
+             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+     if (audioCtx.state === "suspended") audioCtx.resume();
+        boostMotor = 22;
+        vibCarro = -4;
+        if (audioCtx) {
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sawtooth";
+            const baseFreq = getAuto().id === "lambo" ? 75 : 55;
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 3.2, now + 0.35);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.4, now + 0.65);
+            gain.gain.setValueAtTime(0.45, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.72);
+        }
+        const auto = getAuto();
+        const setup = getSetupActual();
+        const lvlMotor = (setup.mejoras.motor ? setup.mejoras.motor.nivel : 0) + 1;
+        estado.puntos += lvlMotor * 2 * auto.mult;
+        guardar(); actualizarUI();
+    }
+
+    function dibujarCarretera(velocidad) {
+        posCarretera = (posCarretera + velocidad) % 80;
+        ctx.fillStyle = "#12131a";
+        ctx.fillRect(0, 86, 600, 26);
+        ctx.fillStyle = "#2b2f3d";
+        ctx.fillRect(0, 86, 600, 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+        for (let x = -80; x < 680; x += 80) {
+            ctx.fillRect(x - posCarretera, 98, 42, 3);
+        }
+    }
+
+    function dibujarCarro(auto, skin, vib) {
+        const setup = getSetupActual().mejoras;
+        const lvlCarro = setup.carro ? setup.carro.nivel : 0;
+        const lvlMotor = setup.motor ? setup.motor.nivel : 0;
+        const velocidad = 2 + lvlMotor * 2.2 + boostMotor;
+        dibujarCarretera(velocidad);
+        if (boostMotor > 0) boostMotor *= 0.92;
+
+        const bx = 115, by = 18 + vib;
+        const escala = 1.26;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(escala, escala);
+
+        const intensidadGolpe = Math.min(1, golpeCono / 14);
+        const colorPrincipal = skin.cuerpo || "#008cff";
+        const colorFranja = (lvlCarro >= 5 && skin.id === "gtr") ? "#00ffcc" : (skin.franja || "#ffffff");
+
+        ctx.fillStyle = "rgba(0,0,0,0.78)";
+        ctx.beginPath();
+        ctx.ellipse(142, 60, 145, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (lvlCarro >= 3) {
+            ctx.fillStyle = colorPrincipal;
+            ctx.globalAlpha = 0.25 + intensidadGolpe * 0.45;
+            ctx.beginPath();
+            ctx.ellipse(142, 58, 125, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+
+        if (boostMotor > 2 || lvlMotor >= 6) {
+            const largoLlama = boostMotor > 2 ? 22 + Math.random() * 18 : 8 + Math.random() * 8;
+            ctx.fillStyle = boostMotor > 2 ? "#00e5ff" : "#ff6a00";
+            ctx.beginPath();
+            ctx.moveTo(8, 44);
+            ctx.lineTo(8 - largoLlama, 41);
+            ctx.lineTo(8 - largoLlama * 0.7, 47);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        const gradCarro = ctx.createLinearGradient(0, -5, 0, 55);
+        gradCarro.addColorStop(0, "#ffffff");
+        gradCarro.addColorStop(0.22, colorPrincipal);
+        gradCarro.addColorStop(0.78, colorPrincipal);
+        gradCarro.addColorStop(1, "#09090d");
+        ctx.fillStyle = gradCarro;
+
+        ctx.beginPath();
+        if (auto.id === "m3") {
+            ctx.moveTo(10, 50); ctx.lineTo(15, 27); ctx.lineTo(65, 23);
+            ctx.lineTo(105, 4); ctx.lineTo(195, 4); ctx.lineTo(245, 23);
+            ctx.lineTo(278, 30); ctx.lineTo(278, 50);
+        } else if (auto.id === "audi") {
+            ctx.moveTo(8, 50); ctx.lineTo(12, 11); ctx.lineTo(190, 7);
+            ctx.lineTo(242, 24); ctx.lineTo(280, 32); ctx.lineTo(280, 50);
+        } else if (auto.id === "amg") {
+            ctx.moveTo(12, 50); ctx.lineTo(20, 25); ctx.lineTo(85, 21);
+            ctx.lineTo(125, 5); ctx.lineTo(185, 5); ctx.lineTo(238, 23);
+            ctx.lineTo(280, 34); ctx.lineTo(280, 50);
+        } else if (auto.id === "porsche") {
+            ctx.moveTo(10, 50); ctx.lineTo(22, 25); ctx.lineTo(90, 23);
+            ctx.lineTo(135, 5); ctx.lineTo(195, 7); ctx.lineTo(258, 25);
+            ctx.lineTo(282, 38); ctx.lineTo(282, 50);
+        } else {
+            ctx.moveTo(5, 50); ctx.lineTo(15, 25); ctx.lineTo(95, 11);
+            ctx.lineTo(175, 11); ctx.lineTo(280, 38); ctx.lineTo(284, 50);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        if (lvlCarro >= 2) {
+            ctx.fillStyle = "#181a20";
+            ctx.fillRect(14, 47, 266, 4);
+            ctx.fillRect(272, 45, 16, 5);
+        }
+
+        if (lvlCarro >= 5) {
+            ctx.fillStyle = "#22252e";
+            ctx.fillRect(212, 18, 26, 6);
+            ctx.fillStyle = "#ff3246";
+            ctx.fillRect(235, 19, 3, 4);
+        }
+
+        if (lvlCarro >= 7 || auto.id === "m3" || auto.id === "lambo" || auto.id === "porsche") {
+            ctx.fillStyle = "#14161c";
+            ctx.beginPath();
+            ctx.moveTo(18, 25); ctx.lineTo(12, 10); ctx.lineTo(20, 10); ctx.lineTo(24, 25);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = colorFranja;
+            ctx.fillRect(4, 7, 30, 4);
+        }
+
+        ctx.fillStyle = "rgba(12, 18, 28, 0.9)";
+        ctx.beginPath();
+        ctx.moveTo(75, 23); ctx.lineTo(108, 7); ctx.lineTo(185, 7); ctx.lineTo(228, 23);
+        ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = "#e6f7ff";
+        ctx.fillRect(268, 33, 11, 5);
+        const hazFaro = ctx.createLinearGradient(279, 35, 365, 45);
+        hazFaro.addColorStop(0, `rgba(210, 245, 255, ${0.4 + intensidadGolpe * 0.4})`);
+        hazFaro.addColorStop(1, "rgba(210, 245, 255, 0)");
+        ctx.fillStyle = hazFaro;
+        ctx.beginPath();
+        ctx.moveTo(279, 32); ctx.lineTo(368, 22); ctx.lineTo(368, 62); ctx.lineTo(279, 39);
+        ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = "#ff2a3c";
+        ctx.fillRect(10, 30, 9, 6);
+
+        const giroRueda = (posCarretera / 80) * Math.PI * 2;
+        [62, 222].forEach(rx => {
+            ctx.fillStyle = "#121214";
+            ctx.beginPath(); ctx.arc(rx, 50, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = skin.rin || "#cfd6e0"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(rx, 50, 11, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = "#ff3246";
+            ctx.fillRect(rx + 3, 44, 5, 6);
+            ctx.strokeStyle = "#8c96a6"; ctx.lineWidth = 1.5;
+            for (let a = 0; a < Math.PI; a += Math.PI / 3) {
+                const ang = a + giroRueda;
+                ctx.beginPath();
+                ctx.moveTo(rx + Math.cos(ang) * 10, 50 + Math.sin(ang) * 10);
+                ctx.lineTo(rx - Math.cos(ang) * 10, 50 - Math.sin(ang) * 10);
+                ctx.stroke();
+            }
+            ctx.fillStyle = colorFranja;
+            ctx.beginPath(); ctx.arc(rx, 50, 4, 0, Math.PI * 2); ctx.fill();
+        });
+
+        ctx.restore();
+    }
+
+    function dibujar() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const auto = getAuto(), skin = getSkin(), mejoras = getSetupActual().mejoras;
+        dibujarCarro(auto, skin, vibCarro);
+
+        const lvlBocina = mejoras.bocinas.nivel, lvlFrame = mejoras.frame.nivel;
+        const ptsIman = mejoras.iman.total, lvlBobina = mejoras.bobina.nivel;
+        const cx = 300;
+
+        ctx.fillStyle = "#1c2026"; ctx.strokeStyle = "#373c46"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(cx - 145, 115, 290, 215, 12); ctx.fill(); ctx.stroke();
+
+        if (onda > 0) {
+            ctx.strokeStyle = "#00a882"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, 220, 95 + onda, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        const anchoIman = 90 + ptsIman * 0.7, altoIman = 32 + ptsIman * 0.14;
+        ctx.fillStyle = ptsIman < 50 ? "#464b55" : "#6e788c";
+        ctx.strokeStyle = ptsIman >= 100 ? "#00ffcc" : "#8c919b";
+        ctx.beginPath(); ctx.roundRect(cx - anchoIman / 2, 265, anchoIman, altoIman, 5); ctx.fill(); ctx.stroke();
+
+        const yBobina = 225 + golpeCono * 0.8;
+        ctx.fillStyle = lvlBobina > 0 ? "#ffc828" : "#b46428";
+        ctx.fillRect(cx - 24, yBobina, 48, 42);
+        ctx.strokeStyle = "#d97724"; ctx.lineWidth = 2;
+        for (let i = 4; i < 38; i += 6) {
+            ctx.beginPath(); ctx.moveTo(cx - 24, yBobina + i); ctx.lineTo(cx + 24, yBobina + i); ctx.stroke();
+        }
+
+        const anchoFrame = 150 + lvlFrame * 8, yBorde = 155 + golpeCono;
+        ctx.strokeStyle = lvlFrame > 0 ? "#00a882" : "#78808c";
+        ctx.lineWidth = 5 + Math.floor(lvlFrame / 3);
+        ctx.beginPath();
+        ctx.moveTo(cx - anchoFrame / 2, yBorde); ctx.lineTo(cx - 32, 265);
+        ctx.moveTo(cx + anchoFrame / 2, yBorde); ctx.lineTo(cx + 32, 265);
+        ctx.stroke();
+
+        const gradCono = ctx.createRadialGradient(cx, yBorde + 25, 10, cx, yBorde + 25, anchoFrame / 2);
+        gradCono.addColorStop(0, "#14161c");
+        gradCono.addColorStop(0.75, lvlBocina > 0 ? "#3c424d" : "#2d323a");
+        gradCono.addColorStop(1, "#181b22");
+        ctx.fillStyle = gradCono;
+        ctx.beginPath();
+        ctx.moveTo(cx - anchoFrame / 2, yBorde); ctx.lineTo(cx + anchoFrame / 2, yBorde);
+        ctx.lineTo(cx + 28, yBorde + 48); ctx.lineTo(cx - 28, yBorde + 48);
+        ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = lvlBocina >= 5 ? "#008cff" : "#1c1f24";
+        ctx.beginPath(); ctx.arc(cx, yBorde + 2, 24 + lvlBocina * 0.8, Math.PI, 0); ctx.fill();
+
+        if (golpeCono > 0.2) golpeCono *= 0.75; else golpeCono = 0;
+        if (Math.abs(vibCarro) > 0.2) vibCarro = -vibCarro * 0.6; else vibCarro = 0;
+        if (onda > 0) { onda += 3; if (onda > 45) onda = 0; }
+        requestAnimationFrame(dibujar);
+    }
+
+
+    function comprar(clave) {
+        const setup = getSetupActual();
+        if (!setup.mejoras.motor) {
+            setup.mejoras.motor = { nombre: "6. Motor / Escape Turbo (+30 pts)", nivel: 0, max: 10, costo: 12000, suma: 30, inc: 8500 };
+        }
+        const m = setup.mejoras[clave];
+        if (estado.puntos < m.costo) return;
+        if (clave === "iman") {
+            if (m.total >= m.max) return;
+            estado.puntos -= m.costo; setup.ppt += m.sig; m.total += m.sig;
+            if (m.sig === 10) m.sig = 5;
+            m.costo += m.inc;
+        } else {
+            if (m.nivel >= m.max) return;
+            estado.puntos -= m.costo; m.nivel++; setup.ppt += m.suma; m.costo += m.inc;
+        }
+        guardar(); actualizarUI();
+    }
+          
+
+
+    function gestionarAuto(id) {
+        const auto = AUTOS.find(a => a.id === id);
+        if (estado.autosDesbloqueados.includes(id)) {
+            estado.autoEquipado = id;
+        } else if (estado.puntos >= auto.costo) {
+            estado.puntos -= auto.costo;
+            estado.autosDesbloqueados.push(id);
+            estado.autoEquipado = id;
+            estado.setupsPorAuto[id] = crearSetupBase();
+        }
+        guardar(); actualizarUI(); renderizarAutos();
+    }
+
+    function gestionarSkin(id) {
+        const skin = SKINS.find(s => s.id === id);
+        if (estado.skinsDesbloqueadas.includes(id)) { estado.skinEquipada = id; }
+        else if (estado.puntos >= skin.costo) {
+            estado.puntos -= skin.costo; estado.skinsDesbloqueadas.push(id); estado.skinEquipada = id;
+        }
+        guardar(); actualizarUI(); renderizarSkins();
+    }
+
+    function abrirModal(tipo, abrir) {
+        document.getElementById("modal-" + tipo).style.display = abrir ? "flex" : "none";
+        if (abrir && tipo === "autos") renderizarAutos();
+        if (abrir && tipo === "skins") renderizarSkins();
+    }
+
+    function renderizarAutos() {
+        const cont = document.getElementById("lista-autos");
+        cont.innerHTML = "";
+        AUTOS.forEach(a => {
+            const desb = estado.autosDesbloqueados.includes(a.id);
+            const equip = estado.autoEquipado === a.id;
+            let textoBtn = `${a.costo.toLocaleString()} pts`, disabled = estado.puntos < a.costo, bg = "#008cff", col = "#fff";
+            if (equip) { textoBtn = "EN PISTA"; disabled = true; bg = "#00ffcc"; col = "#000"; }
+            else if (desb) { textoBtn = "CONDUCIR"; disabled = false; bg = "#ffc828"; col = "#000"; }
+            else if (!disabled) { textoBtn = "COMPRAR"; }
+            cont.innerHTML += `<div class="tarjeta"><div class="tarjeta-info"><h3 style="color:#fff;">${a.nombre} <span style="color:#ffc828;">(x${a.mult})</span></h3><p>${a.desc}</p></div><button class="btn-comprar" style="background:${bg};color:${col}" ${disabled ? "disabled" : ""} onclick="gestionarAuto('${a.id}')">${textoBtn}</button></div>`;
+               
+        });
+    }
+
+    function renderizarSkins() {
+        const cont = document.getElementById("lista-skins");
+        cont.innerHTML = "";
+        SKINS.forEach(s => {
+            const desb = estado.skinsDesbloqueadas.includes(s.id);
+            const equip = estado.skinEquipada === s.id;
+            let textoBtn = `${s.costo} pts`, disabled = estado.puntos < s.costo, bg = "#ffc828", col = "#000";
+            if (equip) { textoBtn = "EQUIPADA"; disabled = true; bg = "#00ffcc"; }
+            else if (desb) { textoBtn = "EQUIPAR"; disabled = false; bg = "#008cff"; col = "#fff"; }
+            else if (!disabled) { textoBtn = "COMPRAR"; }
+            cont.innerHTML += `<div class="tarjeta"><div style="display:flex;align-items:center;"><div class="muestra-color" style="background:${s.cuerpo};border-color:${s.franja}"></div><div class="tarjeta-info"><h3>${s.nombre}</h3><p>${desb ? "Desbloqueada" : "Precio: " + s.costo + " pts"}</p></div></div><button class="btn-comprar" style="background:${bg};color:${col}" ${disabled ? "disabled" : ""} onclick="gestionarSkin('${s.id}')">${textoBtn}</button></div>`;
+        });
+    }
+    function actualizarUI() {
+        const auto = getAuto();
+        const setup = getSetupActual();
+        if (!setup.mejoras.motor) {
+            setup.mejoras.motor = { nombre: "6. Motor / Escape Turbo (+30 pts)", nivel: 0, max: 10, costo: 12000, suma: 30, inc: 8500 };
+        if (!setup.mejoras.nitro) {
+            setup.mejoras.nitro = { nombre: "7. Óxido Nitroso Twin-Turbo (+60 pts)", nivel: 0, max: 15, costo: 35000, suma: 60, inc: 24000 };
+        }
+        Object.keys(setup.mejoras).forEach(k => {
+            setup.mejoras[k].max = (k === "iman") ? 150 : 15;
+        });
+
+        }
+            document.getElementById("txt-auto-actual").innerText = `${auto.nombre} (x${auto.mult})`;
+        document.getElementById("txt-puntos").innerText = estado.puntos.toLocaleString();
+        document.getElementById("txt-ppt").innerText = (setup.ppt * auto.mult).toLocaleString();
+        const cont = document.getElementById("lista-mejoras");
+        cont.innerHTML = "";
+        Object.entries(setup.mejoras).forEach(([clave, m]) => {
+            const esIman = clave === "iman";
+            const titulo = esIman ? `${m.nombre} (+${m.sig} pts)` : m.nombre;
+            const detalle = esIman ? `Bonus acumulado: ${m.total} / ${m.max} pts` : `Nivel: ${m.nivel} / ${m.max}`;
+            const alMax = esIman ? m.total >= m.max : m.nivel >= m.max;
+            const puede = estado.puntos >= m.costo && !alMax;
+            cont.innerHTML += `<div class="tarjeta"><div class="tarjeta-info"><h3>${titulo}</h3><p>${detalle}</p></div><button class="btn-comprar" ${!puede ? "disabled" : ""} onclick="comprar('${clave}')">${alMax ? "MÁXIMO" : "Costo: " + m.costo}</button></div>`;
+        });
+    }
+       let contadorExport = 0;
+
+    function exportarPartida() {
+        contadorExport++;
+        const llave = Math.floor(Math.random() * 89) + 11;
+        const semillaTiempo = (Date.now() % 9000) + contadorExport;
+        const json = JSON.stringify(estado);
+        let mezclado = "";
+        for (let i = 0; i < json.length; i++) {
+            mezclado += String.fromCharCode(json.charCodeAt(i) ^ ((llave + semillaTiempo + i) % 255));
+        }
+        const firma = (json.length * llave) + estado.puntos + semillaTiempo;
+        const paquete = JSON.stringify({ k: llave, s: semillaTiempo, d: mezclado, f: firma });
+        const codigo = btoa(encodeURIComponent(paquete));
+
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(codigo).then(() => {
+                alert("✅ ¡Código único #" + contadorExport + " copiado!\n\nNunca se repite aunque lo toques varias veces seguidas.");
+            }).catch(() => prompt("Copia tu código de partida:", codigo));
+        } else {
+            prompt("Copia tu código de partida:", codigo);
+        }
+    }
+    function importarPartida() {
+        const codigo = prompt("Pega aquí el código de tu partida:");
+        if (!codigo) return;
+        try {
+            const paquete = JSON.parse(decodeURIComponent(atob(codigo.trim())));
+            const semilla = paquete.s || 0;
+            let json = "";
+            for (let i = 0; i < paquete.d.length; i++) {
+                json += String.fromCharCode(paquete.d.charCodeAt(i) ^ ((paquete.k + semilla + i) % 255));
+            }
+            const datos = JSON.parse(json);
+            const firmaEsperada = (json.length * paquete.k) + datos.puntos + semilla;
+
+            if (paquete.f !== firmaEsperada || !datos.setupsPorAuto) {
+                explotarGaraje("Se detectó alteración en el código de guardado. Perdiste todos tus autos, mejoras y puntos.");
+                return;
+            }
+            estado = datos;
+            guardar();
+            actualizarUI();
+            alert("🔥 ¡Partida verificada y cargada con éxito!");
+        } catch(e) {
+            explotarGaraje("Código de guardado corrupto o falsificado. Perdiste todos tus autos, mejoras y puntos.");
+        }
+    }
+    actualizarUI();
+    dibujar();
+</script>
+</body>
+</html>
